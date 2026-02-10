@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import axios from '@/lib/axios';
+import { authDB } from '@/lib/db';
 
 const AuthContext = createContext({});
 
@@ -39,29 +39,10 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (username, password) => {
     try {
-      const response = await axios.post('/login', { username, password });
+      const response = await authDB.login(username, password);
 
-      const payload = response.data;
-
-      if (payload?.status === 'success') {
-        let token = null;
-        let user = null;
-
-        if (payload?.admin?.token && payload?.admin?.user) {
-          token = payload.admin.token;
-          user = payload.admin.user;
-        } else if (payload?.data?.token && payload?.data?.user) {
-          token = payload.data.token;
-          user = payload.data.user;
-        } else if (payload?.token && payload?.user) {
-          token = payload.token;
-          user = payload.user;
-        }
-
-        if (!token || !user) {
-          console.error('Unexpected login response shape:', payload);
-          return { success: false, message: payload?.message || 'Unexpected login response' };
-        }
+      if (response.success) {
+        const { token, user } = response.data;
 
         // Atur LocalStorage
         localStorage.setItem('token', token);
@@ -72,20 +53,20 @@ export const AuthProvider = ({ children }) => {
 
         return { success: true };
       } else {
-        return { success: false, message: payload?.message || 'Login failed' };
+        return { success: false, message: response.message || 'Login failed' };
       }
     } catch (error) {
       console.error('Login error:', error);
       return {
         success: false,
-        message: error.response?.data?.message || error.message || 'Login failed'
+        message: error.message || 'Login failed'
       };
     }
   };
 
   const logout = async () => {
     try {
-      await axios.post('/logout');
+      await authDB.logout();
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
@@ -98,38 +79,22 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (data) => {
     try {
-      const response = await axios.put('/update-profile', data);
+      const response = await authDB.updateProfile(data);
       
-      if (response.data.status === 'success') {
-        const userResponse = await axios.get('/me');
-        const payload = userResponse.data;
-        
-        let updatedUser = null;
-        if (payload?.data?.user) {
-          updatedUser = payload.data.user;
-        } else if (payload?.user) {
-          updatedUser = payload.user;
-        } else if (payload?.admin?.user) {
-          updatedUser = payload.admin.user;
-        }
-        
-        if (!updatedUser) {
-          console.error('Unexpected /me response shape:', payload);
-          return { success: false, message: 'Failed to get updated user data' };
-        }
-        
+      if (response.success) {
+        const updatedUser = response.user;
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
         
         return { success: true };
       } else {
-        return { success: false, message: response.data.message };
+        return { success: false, message: response.message };
       }
     } catch (error) {
       console.error('Update profile error:', error);
       return { 
         success: false, 
-        message: error.response?.data?.message || 'Update failed' 
+        message: error.message || 'Update failed' 
       };
     }
   };

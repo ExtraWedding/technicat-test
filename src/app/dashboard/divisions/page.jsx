@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import axios from '@/lib/axios';
+import { divisionDB } from '@/lib/db';
 import DivisionModal from './components/DivisionModal';
 
 export default function DivisionsPage() {
@@ -14,8 +14,8 @@ export default function DivisionsPage() {
   const fetchDivisions = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await axios.get('/divisions');
-      setDivisions(response.data.data.divisions || []);
+      const response = await divisionDB.getAll();
+      setDivisions(response.data.divisions || []);
     } catch (error) {
       console.error('Failed to fetch divisions:', error);
     } finally {
@@ -41,7 +41,7 @@ export default function DivisionsPage() {
     if (!confirm('Are you sure you want to delete this division?')) return;
 
     try {
-      await axios.delete(`/divisions/${id}`);
+      await divisionDB.delete(id);
       fetchDivisions();
     } catch (error) {
       console.error('Failed to delete division:', error);

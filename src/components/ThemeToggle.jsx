@@ -1,10 +1,10 @@
 'use client';
 
 import { useThemeContext } from '@/context/ThemeContext';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function ThemeToggle() {
-  const { theme, toggleTheme } = useThemeContext();
+  const { theme, toggleTheme, mounted } = useThemeContext();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const themes = [
@@ -13,12 +13,26 @@ export default function ThemeToggle() {
     { value: 'system', label: 'System', icon: '💻' },
   ];
 
+  // Don't render until mounted to avoid hydration mismatch
+  if (!mounted) {
+    return (
+      <button
+        disabled
+        className="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 opacity-50 cursor-not-allowed"
+        aria-label="Theme toggle loading"
+      >
+        ⏳
+      </button>
+    );
+  }
+
   return (
     <div className="relative">
       <button
         onClick={() => setMenuOpen(!menuOpen)}
         className="p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 transition-colors border border-neutral-200 dark:border-neutral-700"
         aria-label="Theme toggle"
+        title={`Current: ${theme}`}
       >
         {theme === 'light' && '☀️'}
         {theme === 'dark' && '🌙'}

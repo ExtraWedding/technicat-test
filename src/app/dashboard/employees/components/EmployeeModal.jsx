@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import axios from '@/lib/axios';
+import { employeeDB } from '@/lib/db';
 import Image from 'next/image';
 
 export default function EmployeeModal({ isOpen, onClose, employee, divisions, onSubmitSuccess }) {
@@ -66,34 +66,30 @@ export default function EmployeeModal({ isOpen, onClose, employee, divisions, on
     setLoading(true);
 
     try {
-      const data = new FormData();
-      data.append('name', formData.name);
-      data.append('phone', formData.phone);
-      data.append('division', formData.division);
-      data.append('position', formData.position);
-      if (formData.image) {
-        data.append('image', formData.image);
-      }
+      const data = {
+        name: formData.name,
+        phone: formData.phone,
+        division: formData.division ? 
+          divisions.find(d => String(d.id) === String(formData.division)) : 
+          null,
+        position: formData.position,
+        image: preview,
+      };
 
       let response;
       if (employee) {
-        data.append('_method', 'PUT');
-        response = await axios.post(`/employees/${employee.id}`, data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        response = await employeeDB.update(employee.id, data);
       } else {
-        response = await axios.post('/employees', data, {
-          headers: { 'Content-Type': 'multipart/form-data' },
-        });
+        response = await employeeDB.create(data);
       }
 
-      if (response.data.status === 'success') {
+      if (response.success) {
         onSubmitSuccess();
       } else {
-        setError(response.data.message || 'Operation failed');
+        setError(response.message || 'Operation failed');
       }
     } catch (error) {
-      setError(error.response?.data?.message || 'Operation failed');
+      setError(error.message || 'Operation failed');
     } finally {
       setLoading(false);
     }

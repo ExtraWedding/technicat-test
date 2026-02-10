@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
 const ThemeContext = createContext();
 
@@ -12,59 +12,62 @@ export const useThemeContext = () => {
   return context;
 };
 
+const applyThemeToDOM = (themeValue) => {
+  if (typeof document === 'undefined') return;
+
+  const root = document.documentElement;
+  const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const themeToApply = themeValue === 'system' ? (systemPrefersDark ? 'dark' : 'light') : themeValue;
+
+  // Remove both classes
+  root.classList.remove('light', 'dark');
+  // Add the correct one
+  root.classList.add(themeToApply);
+};
+
 export const ThemeProvider = ({ children }) => {
   const [theme, setTheme] = useState('system');
   const [mounted, setMounted] = useState(false);
 
+  // Initialize on mount
   useEffect(() => {
-    setMounted(true);
-    
     const savedTheme = localStorage.getItem('theme') || 'system';
     setTheme(savedTheme);
-    applyTheme(savedTheme);
+    applyThemeToDOM(savedTheme);
+    setMounted(true);
   }, []);
 
-  const applyTheme = (newTheme) => {
-    const root = document.documentElement;
-    const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches 
-      ? 'dark' 
-      : 'light';
-    
-    const themeToApply = newTheme === 'system' ? systemTheme : newTheme;
-
-    root.classList.remove('light', 'dark');
-    
-    root.classList.add(themeToApply);
-  };
-
-  const toggleTheme = (newTheme) => {
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    applyTheme(newTheme);
-  };
-
-
+  // Apply theme when it changes
   useEffect(() => {
-    if (theme === 'system') {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      
-      const handleChange = (e) => {
-        const root = document.documentElement;
-        root.classList.remove('light', 'dark');
-        root.classList.add(e.matches ? 'dark' : 'light');
-      };
-
-      mediaQuery.addEventListener('change', handleChange);
-      return () => mediaQuery.removeEventListener('change', handleChange);
+    if (mounted) {
+      applyThemeToDOM(theme);
     }
-  }, [theme]);
+  }, [theme, mounted]);
 
-  if (!mounted) {
-    return null;
-  }
+  const toggleTheme = useCallback((newTheme) => {
+    localStorage.setItem('theme', newTheme);
+    setTheme(newTheme);
+  }, []);
+
+  // Listen to system theme changes when in 'system' mode
+  useEffect(() => {
+    if (theme !== 'system' || !mounted) return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const handleChange = (e) => {
+      applyThemeToDOM('system');
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener('change', handleChange);
+    };
+  }, [theme, mounted]);
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, mounted }}>
       {children}
     </ThemeContext.Provider>
   );

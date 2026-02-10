@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import axios from '@/lib/axios';
+import { divisionDB } from '@/lib/db';
 
 export default function DivisionModal({ isOpen, onClose, division, onSubmitSuccess }) {
   const [formData, setFormData] = useState({
@@ -40,22 +40,22 @@ export default function DivisionModal({ isOpen, onClose, division, onSubmitSucce
     try {
       let response;
       if (division) {
-        response = await axios.put(`/divisions/${division.id}`, {
+        response = await divisionDB.update(division.id, {
           name: formData.name,
         });
       } else {
-        response = await axios.post('/divisions', {
+        response = await divisionDB.create({
           name: formData.name,
         });
       }
 
-      if (response.data.status === 'success') {
+      if (response.success) {
         onSubmitSuccess();
       } else {
-        setError(response.data.message || 'Operation failed');
+        setError(response.message || 'Operation failed');
       }
     } catch (error) {
-      setError(error.response?.data?.message || 'Operation failed');
+      setError(error.message || 'Operation failed');
     } finally {
       setLoading(false);
     }

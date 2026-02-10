@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import axios from '@/lib/axios';
+import { employeeDB, divisionDB } from '@/lib/db';
 import Link from 'next/link';
 
 export default function DashboardPage() {
@@ -18,13 +18,13 @@ export default function DashboardPage() {
   const fetchStats = async () => {
     try {
       const [employeesRes, divisionsRes] = await Promise.all([
-        axios.get('/employees?per_page=1'),
-        axios.get('/divisions?per_page=1'),
+        employeeDB.getAll(1, 1),
+        divisionDB.getAll(),
       ]);
 
       setStats({
-        employees: employeesRes.data.pagination?.total || 0,
-        divisions: divisionsRes.data.pagination?.total || 0,
+        employees: employeesRes.pagination?.total || 0,
+        divisions: divisionsRes.data?.divisions?.length || 0,
       });
     } catch (error) {
       console.error('Failed to fetch stats:', error);

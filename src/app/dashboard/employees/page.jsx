@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import axios from '@/lib/axios';
+import { employeeDB, divisionDB } from '@/lib/db';
 import Pagination from '@/components/Pagination';
 import EmployeeModal from './components/EmployeeModal';
 
@@ -25,16 +25,13 @@ export default function EmployeesPage() {
   const fetchEmployees = useCallback(async () => {
     try {
       setLoading(true);
-      const params = new URLSearchParams({
-        page: currentPage,
-        per_page: perPage,
-        ...(searchTerm && { name: searchTerm }),
-        ...(selectedDivision && { division_id: selectedDivision }),
+      const response = await employeeDB.getAll(currentPage, perPage, {
+        name: searchTerm,
+        division_id: selectedDivision,
       });
 
-      const response = await axios.get(`/employees?${params}`);
-      setEmployees(response.data.data.employees || []);
-      setTotalPages(Math.ceil((response.data.pagination?.total || 0) / perPage));
+      setEmployees(response.data.employees || []);
+      setTotalPages(response.pagination?.last_page || 0);
     } catch (error) {
       console.error('Failed to fetch employees:', error);
     } finally {
@@ -44,8 +41,8 @@ export default function EmployeesPage() {
 
   const fetchDivisions = useCallback(async () => {
     try {
-      const response = await axios.get('/divisions');
-      setDivisions(response.data.data.divisions || []);
+      const response = await divisionDB.getAll();
+      setDivisions(response.data.divisions || []);
     } catch (error) {
       console.error('Failed to fetch divisions:', error);
     }
@@ -88,7 +85,7 @@ export default function EmployeesPage() {
     if (!confirm('Apakah Anda Yakin Menghapus Pegawai Ini?')) return;
 
     try {
-      await axios.delete(`/employees/${id}`);
+      await employeeDB.delete(id);
       fetchEmployees();
     } catch (error) {
       console.error('Gagal Menghapus Data Pegawai:', error);
